@@ -1,0 +1,4 @@
+{
+    "temperature_strategy": "mean",
+    "correct_negative_vibration": true
+}
