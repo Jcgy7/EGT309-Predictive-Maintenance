@@ -3,11 +3,19 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 
 
-class DataCleaner(BaseEstimator, TransformerMixin):
+class DataCleaner(TransformerMixin, BaseEstimator):
     """Clean machine sensor readings."""
 
+    def __init__(
+        self,
+        temperature_strategy: str = "mean",
+        correct_negative_vibration: bool = True
+    ):
+        self.temperature_strategy = temperature_strategy
+        self.correct_negative_vibration = correct_negative_vibration
+
     def validate_data(self, df: pd.DataFrame) -> None:
-        """Check that the input contains the required columns."""
+        """Check input data and required columns."""
 
         if not isinstance(df, pd.DataFrame):
             raise TypeError("Input must be a pandas DataFrame.")
@@ -26,30 +34,36 @@ class DataCleaner(BaseEstimator, TransformerMixin):
             raise ValueError(f"Missing columns: {missing_columns}")
 
     def clean_readings(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Correct vibration readings and timestamp format."""
+        """Correct vibration and timestamp format."""
 
         self.validate_data(df)
 
-        # Preserve the original data
+        # Preserve original data
         df = df.copy()
 
-        # Convert vibration to magnitude
-        df["vibration"] = df["vibration"].abs()
+        if self.correct_negative_vibration:
+            df["vibration"] = df["vibration"].abs()
 
-        # Convert timestamp if available
         if "timestamp" in df.columns:
             df["timestamp"] = pd.to_datetime(df["timestamp"])
 
         return df
 
     def fit(self, df: pd.DataFrame, y=None):
-        """Learn the mean temperature from training data."""
+        """Learn the temperature imputation value."""
 
         self.validate_data(df)
 
-        self.temperature_mean_ = df["temperature"].mean()
+        if self.temperature_strategy == "mean":
+            self.temperature_fill_value_ = df["temperature"].mean()
 
-        if pd.isna(self.temperature_mean_):
+        elif self.temperature_strategy == "median":
+            self.temperature_fill_value_ = df["temperature"].median()
+
+        else:
+            raise ValueError("Temperature strategy must be mean or median.")
+
+        if pd.isna(self.temperature_fill_value_):
             raise ValueError("No valid temperature readings.")
 
         return self
@@ -57,13 +71,12 @@ class DataCleaner(BaseEstimator, TransformerMixin):
     def transform(self, df: pd.DataFrame) -> pd.DataFrame:
         """Clean readings and fill missing temperatures."""
 
-        check_is_fitted(self, "temperature_mean_")
+        check_is_fitted(self, "temperature_fill_value_")
 
         df = self.clean_readings(df)
 
-        # Fill missing temperatures
         df["temperature"] = df["temperature"].fillna(
-            self.temperature_mean_
+            self.temperature_fill_value_
         )
 
         return df
