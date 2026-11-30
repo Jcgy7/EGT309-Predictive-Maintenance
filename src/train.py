@@ -1,3 +1,5 @@
+from typing import Any
+
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import (
@@ -9,18 +11,24 @@ from sklearn.ensemble import (
 class ModelTrainer:
     """Handles the training of machine learning models."""
 
-    def __init__(self, random_state: int):
-        # Initialise the three baseline models
+    def __init__(
+        self,
+        random_state: int,
+        model_parameters: dict[str, dict[str, Any]]
+    ):
+        # Initialise models using settings from the configuration file
         self.models = {
             "Logistic Regression": LogisticRegression(
-                max_iter=1000,
-                random_state=random_state
+                random_state=random_state,
+                **model_parameters["logistic_regression"]
             ),
             "Random Forest": RandomForestClassifier(
-                random_state=random_state
+                random_state=random_state,
+                **model_parameters["random_forest"]
             ),
             "Gradient Boosting": GradientBoostingClassifier(
-                random_state=random_state
+                random_state=random_state,
+                **model_parameters["gradient_boosting"]
             )
         }
 
