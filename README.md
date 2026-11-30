@@ -127,8 +127,15 @@ Run the tests from the project root:
 python -m unittest discover -s tests -v
 ```
 
-All 13 tests passed in both the Windows virtual environment
-and Docker development container.
+All 14 automated tests passed in both the Windows virtual
+environment and Docker development container.
+
+The tests include 13 data cleaning unit tests and one
+scikit-learn pipeline integration test.
+
+The integration test verifies that DataCleaner works with
+StandardScaler and LogisticRegression while preserving
+training-only imputation.   
 
 The tests cover:
 
