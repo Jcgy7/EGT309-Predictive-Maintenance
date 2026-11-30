@@ -2,6 +2,13 @@
     "csv_path": "data/proj_machine_readings.csv",
     "db_path": "data/machine_readings.db",
     "target_column": "maintenance_required",
+    "feature_columns": [
+        "temperature",
+        "vibration",
+        "humidity",
+        "pressure",
+        "energy_consumption"
+    ],
     "test_size": 0.2,
     "random_state": 42
 }

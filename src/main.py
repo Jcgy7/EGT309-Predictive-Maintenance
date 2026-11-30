@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from src.data_loader import DataLoader
+from src.data_split import split_data
 
 
 def main() -> None:
@@ -24,6 +25,18 @@ def main() -> None:
     print("Data loaded successfully!")
     print(f"Rows: {df.shape[0]}")
     print(f"Columns: {df.shape[1]}")
+
+    # Separate training and testing data
+    X_train, X_test, y_train, y_test = split_data(
+        df,
+        config["feature_columns"],
+        config["target_column"],
+        config["test_size"]
+    )
+
+    print("\nData split successfully!")
+    print(f"Training samples: {len(X_train)}")
+    print(f"Testing samples: {len(X_test)}")
 
 
 if __name__ == "__main__":
