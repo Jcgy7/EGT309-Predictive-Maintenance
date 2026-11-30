@@ -14,8 +14,21 @@ class DataLoader:
     def load_data(self) -> pd.DataFrame:
         """Import the CSV into SQLite and retrieve the data."""
 
-        # Read the original CSV dataset
-        df = pd.read_csv(self.csv_path)
+        # Read the CSV and handle common file errors
+        try:
+            df = pd.read_csv(self.csv_path)
+
+        except FileNotFoundError as error:
+            raise FileNotFoundError(
+                f"Dataset not found: {self.csv_path}"
+            ) from error
+
+        except pd.errors.EmptyDataError as error:
+            raise ValueError("The CSV file is empty.") from error
+
+        # Ensure the dataset contains records
+        if df.empty:
+            raise ValueError("The dataset contains no records.")
 
         # Connect to the SQLite database
         with closing(sqlite3.connect(self.db_path)) as conn:
