@@ -221,3 +221,31 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Virtual environment
+.venv/
+
+# Local dataset and database
+data/*.csv
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Generated model files
+saved_model/*.pkl
+saved_model/*.joblib
+
+# Generated results
+results/*
+
+# IDE settings
+.vscode/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Python cache
+__pycache__/
+*.pyc
+
+!results/.gitkeep
