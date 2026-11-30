@@ -1,0 +1,7 @@
+{
+    "csv_path": "data/proj_machine_readings.csv",
+    "db_path": "data/machine_readings.db",
+    "target_column": "maintenance_required",
+    "test_size": 0.2,
+    "random_state": 42
+}
