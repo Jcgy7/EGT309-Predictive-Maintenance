@@ -25,6 +25,21 @@ class DataCleaner(BaseEstimator, TransformerMixin):
         ]
 
         if missing_columns:
-            raise ValueError(
-                f"Missing columns: {missing_columns}"
-            )
+            raise ValueError(f"Missing columns: {missing_columns}")
+
+    def clean_readings(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Correct vibration readings and timestamp format."""
+
+        self.validate_data(df)
+
+        # Preserve the original data
+        df = df.copy()
+
+        # Convert vibration to magnitude
+        df["vibration"] = df["vibration"].abs()
+
+        # Convert timestamp if available
+        if "timestamp" in df.columns:
+            df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+        return df
