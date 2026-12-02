@@ -11,6 +11,7 @@ from sklearn.ensemble import (
 from sklearn.utils.class_weight import compute_sample_weight
 
 from src.data_cleaning import DataCleaner
+from src.feature_engineering import FeatureEngineer
 
 
 class ModelTrainer:
@@ -21,51 +22,62 @@ class ModelTrainer:
         random_state: int,
         model_parameters: dict[str, dict[str, Any]],
         cleaning_config: dict[str, Any],
-        balance_classes: bool = False
+        balance_classes: bool = False,
+        engineer_features: bool = False
     ):
         self.balance_classes = balance_classes
+        self.engineer_features = engineer_features
 
-        # Logistic Regression benefits from feature scaling
-        self.models = {
-            "Logistic Regression": Pipeline([
-                ("cleaning", DataCleaner(**cleaning_config)),
-                ("scaling", StandardScaler()),
-                ("model", LogisticRegression(
-                    random_state=random_state,
-                    **model_parameters["logistic_regression"]
-                ))
-            ]),
-
-            # Tree-based models do not require feature scaling
-            "Random Forest": Pipeline([
-                ("cleaning", DataCleaner(**cleaning_config)),
-                ("model", RandomForestClassifier(
-                    random_state=random_state,
-                    **model_parameters["random_forest"]
-                ))
-            ]),
-
-            "Gradient Boosting": Pipeline([
-                ("cleaning", DataCleaner(**cleaning_config)),
-                ("model", GradientBoostingClassifier(
-                    random_state=random_state,
-                    **model_parameters["gradient_boosting"]
-                ))
-            ])
+        classifiers = {
+            "Logistic Regression": LogisticRegression(
+                random_state=random_state,
+                **model_parameters["logistic_regression"]
+            ),
+            "Random Forest": RandomForestClassifier(
+                random_state=random_state,
+                **model_parameters["random_forest"]
+            ),
+            "Gradient Boosting": GradientBoostingClassifier(
+                random_state=random_state,
+                **model_parameters["gradient_boosting"]
+            )
         }
 
+        self.models: dict[str, Pipeline] = {}
+
+        # Build a separate preprocessing pipeline for each model
+        for name, classifier in classifiers.items():
+            steps: list[tuple[str, Any]] = [
+                ("cleaning", DataCleaner(**cleaning_config))
+            ]
+
+            # Generate additional features when enabled
+            if self.engineer_features:
+                steps.append(("features", FeatureEngineer()))
+
+            # Only Logistic Regression requires feature scaling here
+            if name == "Logistic Regression":
+                steps.append(("scaling", StandardScaler()))
+
+            steps.append(("model", classifier))
+
+            self.models[name] = Pipeline(steps)
+
     def train(self, X_train: pd.DataFrame, y_train: pd.Series) -> None:
-        """Clean and train each model using the training dataset."""
+        """Clean, transform and train each model."""
 
-        fit_parameters = {}
+        fit_parameters: dict[str, Any] = {}
 
-        # Give minority class samples greater importance during training
+        # Give minority class samples greater importance
         if self.balance_classes:
             fit_parameters["model__sample_weight"] = compute_sample_weight(
                 class_weight="balanced",
                 y=y_train
             )
             print("Class balancing enabled.")
+
+        if self.engineer_features:
+            print("Feature engineering enabled.")
 
         for name, model in self.models.items():
             print(f"Training {name}...")

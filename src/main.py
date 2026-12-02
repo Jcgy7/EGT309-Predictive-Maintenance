@@ -44,22 +44,35 @@ def main() -> None:
     print(f"Validation samples: {len(X_val)}")
     print(f"Testing samples: {len(X_test)}")
 
-    # Identify the experiment based on the configuration
+    # Read the experimental settings
     balance_classes = config["balance_classes"]
-    experiment_name = "balanced" if balance_classes else "baseline"
+    engineer_features = config["engineer_features"]
+
+    # Identify the experiment from the enabled techniques
+    experiment_names = {
+        (False, False): "baseline",
+        (True, False): "balanced",
+        (False, True): "engineered",
+        (True, True): "combined"
+    }
+
+    experiment_name = experiment_names[
+        (balance_classes, engineer_features)
+    ]
 
     print(f"\nRunning experiment: {experiment_name}")
 
-    # Train all three models using the selected settings
+    # Train models using the selected experimental settings
     trainer = ModelTrainer(
         config["random_state"],
         config["model_parameters"],
         cleaning_config,
-        balance_classes=balance_classes
+        balance_classes=balance_classes,
+        engineer_features=engineer_features
     )
     trainer.train(X_train, y_train)
 
-    # Save validation results in a separate experiment folder
+    # Evaluate on validation data without using the test set
     comparison = compare_models(
         trainer,
         X_val,

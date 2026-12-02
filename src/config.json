@@ -13,6 +13,7 @@
     "validation_size": 0.2,
     "random_state": 42,
     "balance_classes": true,
+    "engineer_features": true,
     "model_parameters": {
         "logistic_regression": {
             "max_iter": 1000,
