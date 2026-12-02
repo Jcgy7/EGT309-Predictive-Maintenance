@@ -8,6 +8,7 @@ from sklearn.ensemble import (
     RandomForestClassifier,
     GradientBoostingClassifier
 )
+from sklearn.utils.class_weight import compute_sample_weight
 
 from src.data_cleaning import DataCleaner
 
@@ -19,8 +20,11 @@ class ModelTrainer:
         self,
         random_state: int,
         model_parameters: dict[str, dict[str, Any]],
-        cleaning_config: dict[str, Any]
+        cleaning_config: dict[str, Any],
+        balance_classes: bool = False
     ):
+        self.balance_classes = balance_classes
+
         # Logistic Regression benefits from feature scaling
         self.models = {
             "Logistic Regression": Pipeline([
@@ -53,8 +57,18 @@ class ModelTrainer:
     def train(self, X_train: pd.DataFrame, y_train: pd.Series) -> None:
         """Clean and train each model using the training dataset."""
 
+        fit_parameters = {}
+
+        # Give minority class samples greater importance during training
+        if self.balance_classes:
+            fit_parameters["model__sample_weight"] = compute_sample_weight(
+                class_weight="balanced",
+                y=y_train
+            )
+            print("Class balancing enabled.")
+
         for name, model in self.models.items():
             print(f"Training {name}...")
-            model.fit(X_train, y_train)
+            model.fit(X_train, y_train, **fit_parameters)
 
         print("All models trained successfully!")

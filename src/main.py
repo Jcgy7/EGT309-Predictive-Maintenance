@@ -44,23 +44,30 @@ def main() -> None:
     print(f"Validation samples: {len(X_val)}")
     print(f"Testing samples: {len(X_test)}")
 
-    # Train all three baseline models
+    # Identify the experiment based on the configuration
+    balance_classes = config["balance_classes"]
+    experiment_name = "balanced" if balance_classes else "baseline"
+
+    print(f"\nRunning experiment: {experiment_name}")
+
+    # Train all three models using the selected settings
     trainer = ModelTrainer(
         config["random_state"],
         config["model_parameters"],
-        cleaning_config
+        cleaning_config,
+        balance_classes=balance_classes
     )
     trainer.train(X_train, y_train)
 
-    # Compare models using validation data only
+    # Save validation results in a separate experiment folder
     comparison = compare_models(
         trainer,
         X_val,
         y_val,
-        "results/baseline"
+        f"results/{experiment_name}"
     )
 
-    print("\nBaseline model comparison:")
+    print(f"\n{experiment_name.capitalize()} model comparison:")
     print(comparison.to_string(index=False))
 
 
