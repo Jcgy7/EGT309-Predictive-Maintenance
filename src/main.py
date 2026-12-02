@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+from sklearn.pipeline import Pipeline
 
 from src.data_loader import DataLoader
 from src.data_split import split_data
@@ -120,7 +121,13 @@ def main() -> None:
                 tuning_config["n_splits"]
             )
 
-            trainer.models[name] = search.best_estimator_
+            # Ensure the tuned estimator remains a complete pipeline
+            best_model = search.best_estimator_
+
+            if not isinstance(best_model, Pipeline):
+                raise TypeError(f"{name} did not return a valid pipeline.")
+
+            trainer.models[name] = best_model
 
             tuning_results[name] = {
                 "best_parameters": search.best_params_,
