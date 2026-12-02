@@ -15,13 +15,21 @@ from src.model_tuning import tune_model
 def main() -> None:
     """Run the machine learning pipeline."""
 
-    # Allow hyperparameter tuning from the command line
+    # Allow optional optimisation techniques from the command line
     parser = argparse.ArgumentParser()
+
     parser.add_argument(
         "--tune",
         action="store_true",
         help="Run hyperparameter tuning"
     )
+
+    parser.add_argument(
+        "--optimise-thresholds",
+        action="store_true",
+        help="Optimise classification thresholds"
+    )
+
     args = parser.parse_args()
 
     # Load pipeline and data cleaning settings
@@ -72,11 +80,15 @@ def main() -> None:
         (balance_classes, engineer_features)
     ]
 
-    # Use unweighted models for the tuning experiment
+    # Use unweighted models for hyperparameter tuning
     if args.tune:
         balance_classes = False
         engineer_features = False
         experiment_name = "tuned"
+
+    # Preserve previous results in separate experiment folders
+    if args.optimise_thresholds:
+        experiment_name += "_threshold"
 
     print(f"\nRunning experiment: {experiment_name}")
 
@@ -150,12 +162,13 @@ def main() -> None:
     else:
         trainer.train(X_train, y_train)
 
-    # Evaluate models using validation data only
+    # Compare models and optionally optimise prediction thresholds
     comparison = compare_models(
         trainer,
         X_val,
         y_val,
-        str(output_dir)
+        str(output_dir),
+        optimise_thresholds=args.optimise_thresholds
     )
 
     print(f"\n{experiment_name.capitalize()} model comparison:")
