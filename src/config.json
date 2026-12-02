@@ -10,6 +10,7 @@
         "energy_consumption"
     ],
     "test_size": 0.2,
+    "validation_size": 0.2,
     "random_state": 42,
     "model_parameters": {
         "logistic_regression": {
