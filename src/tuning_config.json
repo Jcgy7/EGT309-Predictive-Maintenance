@@ -1,0 +1,18 @@
+{
+    "n_splits": 3,
+    "parameter_grids": {
+        "Logistic Regression": {
+            "model__C": [0.1, 1.0, 10.0]
+        },
+        "Random Forest": {
+            "model__n_estimators": [100],
+            "model__max_depth": [null, 12, 20],
+            "model__min_samples_leaf": [1, 5]
+        },
+        "Gradient Boosting": {
+            "model__n_estimators": [100, 150],
+            "model__learning_rate": [0.05, 0.1],
+            "model__max_depth": [2, 3]
+        }
+    }
+}
