@@ -10,12 +10,13 @@ from src.data_split import split_data
 from src.train import ModelTrainer
 from src.model_comparison import compare_models
 from src.model_tuning import tune_model
+from src.final_model import train_final_model
 
 
 def main() -> None:
     """Run the machine learning pipeline."""
 
-    # Allow optional optimisation techniques from the command line
+    # Allow optional optimisation and final training from the command line
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -30,7 +31,19 @@ def main() -> None:
         help="Optimise classification thresholds"
     )
 
+    parser.add_argument(
+        "--final",
+        action="store_true",
+        help="Train, evaluate and save the selected final model"
+    )
+
     args = parser.parse_args()
+
+    # Prevent experimental tuning during final model evaluation
+    if args.final and (args.tune or args.optimise_thresholds):
+        parser.error(
+            "--final cannot be combined with optimisation arguments."
+        )
 
     # Load pipeline and data cleaning settings
     config_dir = Path(__file__).parent
@@ -66,6 +79,32 @@ def main() -> None:
     print(f"Validation samples: {len(X_val)}")
     print(f"Testing samples: {len(X_test)}")
 
+    # Train the selected final model using all development data
+    if args.final:
+        with open(config_dir / "final_model_config.json", "r") as file:
+            final_config = json.load(file)
+
+        X_development = pd.concat([X_train, X_val])
+        y_development = pd.concat([y_train, y_val])
+
+        metrics = train_final_model(
+            X_development,
+            y_development,
+            X_test,
+            y_test,
+            config,
+            cleaning_config,
+            final_config
+        )
+
+        print("\nFinal test results:")
+
+        for metric, value in metrics.items():
+            print(f"{metric}: {value:.4f}")
+
+        return
+
+    # Read experimental settings
     balance_classes = config["balance_classes"]
     engineer_features = config["engineer_features"]
 
@@ -86,7 +125,7 @@ def main() -> None:
         engineer_features = False
         experiment_name = "tuned"
 
-    # Preserve previous results in separate experiment folders
+    # Preserve previous experiment results
     if args.optimise_thresholds:
         experiment_name += "_threshold"
 
@@ -147,7 +186,7 @@ def main() -> None:
                 "engineer_features": name == "Logistic Regression"
             }
 
-            # Save results for every parameter combination
+            # Save every tested parameter combination
             filename = name.lower().replace(" ", "_")
 
             pd.DataFrame(search.cv_results_).to_csv(
@@ -155,14 +194,14 @@ def main() -> None:
                 index=False
             )
 
-        # Save the selected parameters for reproducibility
+        # Record the selected parameters for reproducibility
         with open(output_dir / "best_parameters.json", "w") as file:
             json.dump(tuning_results, file, indent=4)
 
     else:
         trainer.train(X_train, y_train)
 
-    # Compare models and optionally optimise prediction thresholds
+    # Compare models using validation data only
     comparison = compare_models(
         trainer,
         X_val,
